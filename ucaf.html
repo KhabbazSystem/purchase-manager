@@ -19,7 +19,7 @@
     --s1: #2a78d6; --s2: #eb6834; --heat-lo: #e3edfb; --heat-hi: #104281;
     --grid: #e6e9ef; --axis: #c9cfd8; --s1-light: #86b6ef; --s3: #1baf7a;
     /* Tab colors (dark enough for white text when the tab is open) */
-    --t-visits: #3b48a8; --t-ins: #1f6cc4; --t-alerts: #c4321f; --t-names: #0e7490; --t-income: #2f7d32; --t-stats: #0f7f6f; --t-an: #c2501f; --t-doc: #5b3fb0; --t-edit: #b0306a; --t-claims: #8a5a00; --t-users: #4b5563; --on-tab: #ffffff;
+    --t-visits: #3b48a8; --t-ins: #1f6cc4; --t-alerts: #c4321f; --t-names: #0e7490; --t-income: #2f7d32; --t-stats: #0f7f6f; --t-an: #c2501f; --t-doc: #5b3fb0; --t-edit: #b0306a; --t-claims: #8a5a00; --t-users: #4b5563; --t-ov: #1e3a5f; --on-tab: #ffffff;
     --warn: #a35a00; --warn-soft: #fdf1df; --danger: #b42318; --danger-soft: #fdecea;
     --ok: #1a7f37; --ok-soft: #e7f5ea; --info: #2f5fa7; --info-soft: #e8eff9;
     --shadow: 0 1px 2px rgba(16, 24, 40, .05), 0 1px 3px rgba(16, 24, 40, .06);
@@ -33,7 +33,7 @@
       --brand-red: #f0576a; --brand-sky: #7cc6f0;
       --s1: #3987e5; --s2: #d95926; --heat-lo: #1d2a3d; --heat-hi: #9ec5f4;
       --grid: #232b36; --axis: #36404d; --s1-light: #2c5a92; --s3: #199e70;
-      --t-visits: #8d98f0; --t-ins: #5aa2ee; --t-alerts: #f2837a; --t-names: #4fc3dc; --t-income: #7bc67e; --t-stats: #3cc4a8; --t-an: #f08a55; --t-doc: #a99cf2; --t-edit: #f07aae; --t-claims: #e0b04f; --t-users: #c3cad5; --on-tab: #10142e;
+      --t-visits: #8d98f0; --t-ins: #5aa2ee; --t-alerts: #f2837a; --t-names: #4fc3dc; --t-income: #7bc67e; --t-stats: #3cc4a8; --t-an: #f08a55; --t-doc: #a99cf2; --t-edit: #f07aae; --t-claims: #e0b04f; --t-users: #c3cad5; --t-ov: #8fb3e0; --on-tab: #10142e;
       --warn: #f0a640; --warn-soft: #33260f; --danger: #f2837a; --danger-soft: #3a1b19;
       --ok: #5cc97b; --ok-soft: #13301c; --info: #7fa8e8; --info-soft: #172438;
       --shadow: none;
@@ -120,6 +120,9 @@
   table.guide td:last-child { min-width: 320px; line-height: 1.5; }
   .tab[data-tab="income"]    { --tc: var(--t-income); }
   .tab[data-tab="users"]     { --tc: var(--t-users); }
+  .tab[data-tab="overview"]  { --tc: var(--t-ov); }
+  #ovBody.loading { opacity: .5; transition: opacity .2s; }
+  #ovDocs td.low { color: var(--danger); font-weight: 600; }
 
   /* Edits */
   #edBody.loading { opacity: .5; transition: opacity .2s; }
@@ -436,6 +439,7 @@
 
     <nav class="tabs" role="tablist">
       <button class="tab" role="tab" data-tab="visits" aria-selected="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>Visits</button>
+      <button class="tab" role="tab" data-tab="overview" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v4h-7zM13 10h7v10h-7zM4 13h7v7H4z"/></svg>Overview</button>
       <button class="tab" role="tab" data-tab="insurers" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/></svg>Insurers</button>
       <button class="tab" role="tab" data-tab="alerts" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17h.01"/></svg>Alerts<span class="badge hidden" id="alertBadge">0</span></button>
       <button class="tab" role="tab" data-tab="names" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM7 10h4M7 14h6M15 10h2M15 14h2"/></svg>Names<span class="badge hidden" id="namesBadge">0</span></button>
@@ -492,6 +496,43 @@
           <div class="empty hidden" id="visitEmpty">No visits for this day.</div>
         </div>
       </div>
+    </div>
+
+    <!-- Overview: the manager's page — the period's key numbers, each compared with the period before -->
+    <div data-panel="overview" class="hidden">
+      <div id="ovBody">
+        <div class="controls">
+          <span class="muted small" id="ovNote"></span>
+        </div>
+        <div class="kpis" id="ovKpis"></div>
+        <div class="card">
+          <div class="card-head"><h2>Needs your attention</h2><span class="muted">Generated from the selected period</span></div>
+          <ul class="insights" id="ovInsights"></ul>
+        </div>
+        <div class="card">
+          <div class="card-head">
+            <div><h2 id="ovChartTitle">Income per day</h2><div class="muted small" id="ovChartSub"></div></div>
+            <div class="actions"><div class="legend" id="ovLegend"></div><button class="btn sm" data-toggle="Ov">Table</button></div>
+          </div>
+          <div class="chart" id="chOv"></div>
+          <div class="table-wrap hidden" id="tbOv"></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><div><h2>Performance by doctor</h2><div class="muted small">Highest income first · red = income per visit more than 30% below the clinic average</div></div></div>
+          <div class="table-wrap" id="ovDocs"></div>
+        </div>
+        <div class="two-col">
+          <div class="card">
+            <div class="card-head"><div><h2>Insured visits by insurer</h2><div class="muted small">With the visits that must be fixed before sending</div></div></div>
+            <div class="table-wrap" id="ovIns"></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><div><h2>Lost by insurer</h2><div class="muted small">From the uploaded claim reports · submitted minus approved</div></div></div>
+            <div class="chart" id="ovLost"></div>
+          </div>
+        </div>
+      </div>
+      <div class="empty hidden" id="ovEmpty">No data for this period yet.</div>
     </div>
 
     <!-- Insurers -->
@@ -1276,6 +1317,30 @@
     "Diagnosis is inconsistent with service/procedure": "التشخيص لا يتناسب مع الخدمة / الإجراء",
     "Service is not clinically justified based on clinical practice guideline, without additional supporting diagnosis": "الخدمة غير مبررة طبيًا حسب الإرشادات، بدون تشخيص داعم إضافي",
     "Duplicate service/procedure code based on the date": "خدمة / إجراء مكرر في نفس التاريخ",
+    // Overview (manager dashboard)
+    "Overview": "لوحة المدير", "Needs your attention": "محتاج انتباهك", "Performance by doctor": "الأداء حسب الطبيب",
+    "Highest income first · red = income per visit more than 30% below the clinic average": "الأعلى دخلًا أولًا · الأحمر = دخل الزيارة أقل من متوسط المجمع بأكتر من 30%",
+    "Insured visits by insurer": "زيارات التأمين حسب الشركة", "With the visits that must be fixed before sending": "مع الزيارات اللي لازم تتصلّح قبل الإرسال",
+    "Lost by insurer": "المفقود حسب شركة التأمين", "From the uploaded claim reports · submitted minus approved": "من تقارير المطالبات المرفوعة · المطلوب ناقص المعتمد",
+    "Income per day": "الدخل يوميًا", "Income per week": "الدخل أسبوعيًا", "Visits per week": "الزيارات أسبوعيًا",
+    "Net income": "صافي الدخل", "Income per visit": "دخل الزيارة", "Claim acceptance": "قبول المطالبات", "Lost in claims": "المفقود في المطالبات",
+    "UCAF missing": "UCAF ناقص", "Per visit": "دخل الزيارة", "Lost (claims)": "المفقود (مطالبات)",
+    "Credit and cash · SAR": "آجل ونقدي · ريال", "Insurance and cash": "تأمين ونقدي", "Week of {d}": "أسبوع {d}",
+    "Income is not shared with you": "الإيرادات مش متاحة لك", "No claim reports for this period": "مفيش تقارير مطالبات للفترة دي",
+    "of submitted · approved / submitted": "من المطلوب · المعتمد ÷ المطلوب", "SAR · submitted minus approved": "ريال · المطلوب ناقص المعتمد",
+    "SAR · {p}": "ريال · {p}", "Average of {n} visits in the income report": "متوسط {n} زيارة في تقرير الإيرادات",
+    "Not written, or chief complaint empty": "مش مكتوب، أو الشكوى فاضية",
+    "Income: {mode} · the doctor filter applies to everything, the insurer filter to visits only": "الإيرادات: {mode} · فلتر الطبيب على كل حاجة، وفلتر شركة التأمين على الزيارات بس",
+    "Income is <b>{dir} {v}%</b> vs the previous period ({a} vs {b} SAR).": "الدخل <b>{dir} {v}%</b> عن الفترة اللي قبلها ({a} مقابل {b} ريال).",
+    "up": "زاد", "down": "قلّ",
+    "<b>{n} insured visits</b> must be fixed before the claims go out — most common: {type} ({m}). Open the Insurance check tab.": "<b>{n} زيارة تأمين</b> لازم تتصلّح قبل إرسال المطالبات — أكتر مشكلة: {type} ({m}). افتح تبويب فحص التأمين.",
+    "<b>{n} visits</b> have no complete UCAF — most with {doc} ({m}).": "<b>{n} زيارة</b> من غير UCAF كامل — أكترهم مع {doc} ({m}).",
+    "{doc}: <b>{a} SAR per visit</b>, {p}% below the clinic average ({b} SAR).": "{doc}: <b>{a} ريال للزيارة</b>، أقل من متوسط المجمع بـ {p}% ({b} ريال).",
+    "Insured share is <b>{dir} {v} points</b> vs the previous period ({p}%).": "نسبة التأمين <b>{dir} {v} نقطة</b> عن الفترة اللي قبلها ({p}%).",
+    "Top rejection reason: <b>{r}</b> ({n} claims, {amt} SAR).": "أكتر سبب رفض: <b>{r}</b> ({n} مطالبة، {amt} ريال).",
+    "Claim acceptance is <b>{v}%</b> — {lost} SAR lost in this period.": "قبول المطالبات <b>{v}%</b> — ضاع {lost} ريال في الفترة دي.",
+    "No claim reports uploaded for this period — upload them in the Insurance check tab to see the acceptance rate.": "مفيش تقارير مطالبات مرفوعة للفترة دي — ارفعها من تبويب فحص التأمين عشان تشوف نسبة القبول.",
+    "Nothing needs attention in this period.": "مفيش حاجة محتاجة انتباهك في الفترة دي.",
   };
   const WEEKDAYS_AR = ["أحد", "إثنين", "ثلاثاء", "أربعاء", "خميس", "جمعة", "سبت"];
   const WEEKDAYS_LONG_AR = ["الأحد", "الإثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
@@ -1499,7 +1564,7 @@
 
   // ---------- Period (shared by Statistics and Analytics) ----------
   const MAX_DAYS = 92; // keeps Firestore reads well inside the free quota
-  const PERIOD_TABS = ["stats", "analytics", "doctors", "income", "edits", "claims"];
+  const PERIOD_TABS = ["overview", "stats", "analytics", "doctors", "income", "edits", "claims"];
   const INCOME_MAX_DAYS = 366; // one small document per doctor per day, so a full year stays cheap
   const fmtDay = (iso) => new Date(iso + "T12:00:00").toLocaleDateString(LOC(), { day: "2-digit", month: "short", year: "numeric" });
   const daysBetween = (a, b) => Math.round((new Date(b + "T12:00:00") - new Date(a + "T12:00:00")) / 864e5) + 1;
@@ -1553,7 +1618,7 @@
     if (daysBetween(p.from, p.to) > maxDays) return showError(t("Please choose {n} days or fewer.", { n: maxDays }));
     $("err").textContent = "";
     const token = ++periodToken;
-    const body = { stats: $("statKpis"), analytics: $("anBody"), doctors: $("drBody"), income: $("inBody"), edits: $("edBody"), claims: $("clBody") }[tab];
+    const body = { overview: $("ovBody"), stats: $("statKpis"), analytics: $("anBody"), doctors: $("drBody"), income: $("inBody"), edits: $("edBody"), claims: $("clBody") }[tab];
     body.classList.add("loading"); // keep the previous render visible while loading
     try {
       if (tab === "income") {
@@ -1568,6 +1633,11 @@
         const at = meta?.exists() ? meta.data().at?.toDate?.() : null;
         $("inSync").textContent = at ? t("Last income sync: {t}", { t: at.toLocaleString(LOC(), { dateStyle: "medium", timeStyle: "short" }) }) : "";
         renderIncome();
+        return;
+      }
+      if (tab === "overview") {
+        const data = await loadOverview(p);
+        if (token === periodToken) renderOverview(p, data);
         return;
       }
       if (tab === "edits") {
@@ -1649,6 +1719,170 @@
       ] },
     })), { parts: [S1, S2] });
     $("chIncome").closest(".card").classList.toggle("hidden", list.length === 0);
+  }
+
+  // ---------- Overview: the manager's page — key numbers of the period, each against the period before ----------
+  // Income and claim reports are cached for 10 minutes (Firestore free plan); a person without access to them gets null, not an error.
+  const ovCache = new Map();
+  const ovCached = (key, fn) => {
+    const c = ovCache.get(key);
+    if (c && Date.now() - c.at < 6e5) return c.v;
+    const v = fn(); ovCache.set(key, { at: Date.now(), v }); return v;
+  };
+  const ovIncome = (x) => ovCached(`inc|${x.from}|${x.to}`, () =>
+    getDocs(query(collection(db, "doctor_income"), where("Date", ">=", x.from), where("Date", "<=", x.to))).then((s) => s.docs.map((d) => d.data())).catch(() => null));
+  const ovClaims = (x) => ovCached(`cl|${x.from}|${x.to}`, () =>
+    getDocs(query(collection(db, "ins_claims"), where("ClaimDate", ">=", x.from), where("ClaimDate", "<=", x.to))).then((s) => s.docs.map((d) => d.data())).catch(() => null));
+  async function loadOverview(p) {
+    const pp = previousPeriod(p);
+    const [list, prev, inc, incPrev, cl, clPrev] = await Promise.all([loadPeriod(p), loadPeriod(pp), ovIncome(p), ovIncome(pp), ovClaims(p), ovClaims(pp)]);
+    return { list, prev, inc, incPrev, cl, clPrev };
+  }
+  const sar0 = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
+
+  function renderOverview(p, D) {
+    const dr = $("doctor").value;
+    const pre = incomeMode === "all" ? "All" : "Med";
+    const list = scope(D.list), prev = scope(D.prev);
+    const byDr = (docs, k) => docs && docs.filter((d) => !dr || d[k] === dr);
+    const inc = byDr(D.inc, "DocName"), incPrev = byDr(D.incPrev, "DocName");
+    const cl = byDr(D.cl, "Doctor"), clPrev = byDr(D.clPrev, "Doctor");
+    const incOf = (d) => (d[pre + "Cash"] || 0) + (d[pre + "Credit"] || 0);
+    const sumInc = (docs) => docs.reduce((s, d) => s + incOf(d), 0);
+    const incVisits = (docs) => docs.reduce((s, d) => s + (d.Cons || 0) + (d.Revisits || 0), 0);
+    const hasInc = !!(inc && inc.length), hasIncPrev = !!(incPrev && incPrev.length);
+
+    const empty = !list.length && !hasInc;
+    $("ovEmpty").classList.toggle("hidden", !empty);
+    $("ovBody").classList.toggle("hidden", empty);
+    if (empty) return;
+    $("ovNote").textContent = t("Income: {mode} · the doctor filter applies to everything, the insurer filter to visits only",
+      { mode: t(incomeMode === "all" ? "With medicines" : "Without medicines") });
+
+    // the same checks as the Insurance check tab, on the insured visits of each period
+    const check = (l) => {
+      const ins = l.filter((r) => r.PaymentCode === "R");
+      const idx = groupBy(ins, patientKey);
+      for (const x of idx.values()) x.sort(visitOrder);
+      return ins.map((r) => ({ r, issues: insuranceIssues(r, idx) }));
+    };
+    const hasFix = (c) => c.issues.some((i) => i.level === "fix");
+    const checked = check(list), checkedPrev = prev.length ? check(prev) : null;
+    const fixN = checked.filter(hasFix).length;
+    const share = (l, f) => (l.length ? (l.filter(f).length / l.length) * 100 : 0);
+    const isIns = (r) => r.PaymentCode === "R";
+    const missing = list.filter(isMissing), prevMissing = prev.filter(isMissing);
+
+    const total = hasInc ? sumInc(inc) : 0, prevTotal = hasIncPrev ? sumInc(incPrev) : null;
+    const incV = hasInc ? incVisits(inc) : 0;
+    const avg = incV ? total / incV : 0, prevAvg = hasIncPrev && incVisits(incPrev) ? prevTotal / incVisits(incPrev) : null;
+    const claimSum = (l) => { const sub = l.reduce((s, c) => s + (Number(c.Submitted) || 0), 0), appr = l.reduce((s, c) => s + (Number(c.Approved) || 0), 0);
+      return { sub, appr, lost: Math.max(0, sub - appr), acc: sub ? (appr / sub) * 100 : null }; };
+    const C = cl && cl.length ? claimSum(cl) : null, Cp = clPrev && clPrev.length ? claimSum(clPrev) : null;
+
+    $("ovKpis").innerHTML =
+      (inc ? kpi(t("Net income"), `${sar0.format(total)} <small>${t("SAR")}</small>`, delta(total, prevTotal)) : kpi(t("Net income"), "—", t("Income is not shared with you"))) +
+      kpi(t("Visits"), nf.format(list.length), delta(list.length, prev.length || null)) +
+      (inc ? kpi(t("Income per visit"), `${sar0.format(avg)} <small>${t("SAR")}</small>`, prevAvg != null ? delta(avg, prevAvg) : t("Average of {n} visits in the income report", { n: nf.format(incV) })) : "") +
+      kpi(t("Insured share"), `${Math.round(share(list, isIns))}%`, delta(share(list, isIns), prev.length ? share(prev, isIns) : null, { isPoints: true })) +
+      kpi(t("UCAF missing"), nf.format(missing.length), prev.length ? delta(missing.length, prevMissing.length || null, { goodWhenUp: false }) : t("Not written, or chief complaint empty"), missing.length ? "warn" : "good") +
+      kpi(t("Must fix"), nf.format(fixN), checkedPrev ? delta(fixN, checkedPrev.filter(hasFix).length || null, { goodWhenUp: false }) : t("{p}% of insured visits", { p: pct(fixN, checked.length) }), fixN ? "poor" : "good") +
+      kpi(t("Claim acceptance"), C?.acc != null ? `${C.acc.toFixed(1)}%` : "—", C?.acc != null ? (Cp?.acc != null ? delta(C.acc, Cp.acc, { isPoints: true }) : t("of submitted · approved / submitted")) : t("No claim reports for this period")) +
+      kpi(t("Lost in claims"), C ? `${sar0.format(C.lost)} <small>${t("SAR")}</small>` : "—", C ? (Cp ? delta(C.lost, Cp.lost || null, { goodWhenUp: false }) : t("SAR · submitted minus approved")) : t("No claim reports for this period"), C?.lost ? "poor" : "");
+
+    // Chart: income (credit + cash) per day, or per week for long periods; visits when income is not available
+    const nDays = daysBetween(p.from, p.to), weekly = nDays > 35, stepDays = weekly ? 7 : 1;
+    const bucket = (d) => addDays(p.from, Math.floor((daysBetween(p.from, d) - 1) / stepDays) * stepDays);
+    const buckets = new Map();
+    for (let d = p.from; d <= p.to; d = addDays(d, stepDays)) buckets.set(d, { a: 0, b: 0 });
+    if (hasInc) for (const d of inc) { const b = buckets.get(bucket(d.Date)); if (b) { b.a += d[pre + "Credit"] || 0; b.b += d[pre + "Cash"] || 0; } }
+    else for (const r of list) { const b = buckets.get(bucket(r.VisitDate)); if (b) { if (isIns(r)) b.a++; else b.b++; } }
+    const items = [...buckets].map(([d, v]) => ({ ...v, tick: weekly ? `${+d.slice(8)}/${+d.slice(5, 7)}` : String(+d.slice(8)),
+      title: weekly ? t("Week of {d}", { d: fmtDay(d) }) : `${wdShort(weekdayOf(d))}${lang === "ar" ? "،" : ","} ${fmtDay(d)}` }));
+    $("ovChartTitle").textContent = t(hasInc ? (weekly ? "Income per week" : "Income per day") : (weekly ? "Visits per week" : "Visits per day"));
+    $("ovChartSub").textContent = t(hasInc ? "Credit and cash · SAR" : "Insurance and cash");
+    $("ovLegend").innerHTML = legendHtml(hasInc ? [["Credit", S1], ["Cash", S2]] : [["Insurance", S1], ["Cash", S2]]);
+    const fmtV = hasInc ? (v) => sar0.format(v) : nf.format;
+    stackedColumns($("chOv"), "ov", items, hasInc ? ["total", "credit", "cash"] : ["visits", "insurance", "cash"], fmtV);
+    $("tbOv").innerHTML = tableHtml([t(weekly ? "Week" : "Date"), t(hasInc ? "Total" : "Visits"), t(hasInc ? "Credit" : "Insurance"), t("Cash")],
+      items.map((d) => [d.title, fmtV(d.a + d.b), fmtV(d.a), fmtV(d.b)]));
+
+    // By doctor: visits from the visits, income from the income report, lost from the claim reports
+    const docs = new Map();
+    const docRow = (name) => { if (!docs.has(name)) docs.set(name, { name, visits: 0, ins: 0, missing: 0, fix: 0, income: 0, incV: 0, lost: 0, claims: 0 }); return docs.get(name); };
+    for (const r of list) { const d = docRow(r.Doctor || "—"); d.visits++; if (isIns(r)) d.ins++; if (isMissing(r)) d.missing++; }
+    for (const c of checked) if (hasFix(c)) docRow(c.r.Doctor || "—").fix++;
+    if (hasInc) for (const x of inc) { const d = docRow(x.DocName || x.DocId || "—"); d.income += incOf(x); d.incV += (x.Cons || 0) + (x.Revisits || 0); }
+    if (C) for (const [name, l] of groupBy(cl, (c) => c.Doctor || "—")) { const d = docRow(name); d.claims = l.length; d.lost = claimSum(l).lost; }
+    const docList = [...docs.values()].sort((a, b) => b.income - a.income || b.visits - a.visits);
+    const low = (d) => hasInc && d.incV >= 10 && avg && d.income / d.incV < avg * 0.7;
+    $("ovDocs").innerHTML = docList.length ? `<table class="grid"><thead><tr><th>${t("Doctor")}</th><th class="num">${t("Visits")}</th>
+      ${hasInc ? `<th class="num">${t("Net income")}</th><th class="num">${t("Per visit")}</th><th>${t("Share")}</th>` : ""}
+      <th class="num">${t("Insured")}</th><th class="num">${t("UCAF missing")}</th><th class="num">${t("Must fix")}</th>${C ? `<th class="num">${t("Lost (claims)")}</th>` : ""}</tr></thead><tbody>
+      ${docList.map((d) => `<tr><td>${e(d.name)}</td><td class="num">${nf.format(d.visits)}</td>
+        ${hasInc ? `<td class="num">${sar0.format(d.income)}</td><td class="num${low(d) ? " low" : ""}">${d.incV ? sar0.format(d.income / d.incV) + (low(d) ? " ▼" : "") : "—"}</td><td>${shareCell(d.income, total)}</td>` : ""}
+        <td class="num">${d.visits ? pct(d.ins, d.visits) + "%" : "—"}</td>
+        <td class="num">${d.missing ? `<span class="pill warn">${d.missing}</span>` : "0"}</td>
+        <td class="num">${d.fix ? `<span class="pill danger">${d.fix}</span>` : "0"}</td>
+        ${C ? `<td class="num">${d.claims ? sar0.format(d.lost) : "—"}</td>` : ""}</tr>`).join("")}</tbody></table>`
+      : `<div class="empty">${t("None in this period.")}</div>`;
+
+    // By insurer: insured visits and the ones to fix
+    const insRows = [...groupBy(checked, (c) => insurer(c.r))].map(([name, l]) => ({ name, n: l.length, fix: l.filter(hasFix).length }))
+      .sort((a, b) => b.n - a.n);
+    $("ovIns").innerHTML = insRows.length ? `<table class="grid"><thead><tr><th>${t("Insurer")}</th><th class="num">${t("Insured visits")}</th><th class="num">${t("Must fix")}</th><th>${t("Share")}</th></tr></thead><tbody>
+      ${insRows.map((x) => `<tr><td><span class="cut" style="max-width:220px" title="${e(insurerLabel(x.name))}">${e(insurerLabel(x.name))}</span></td><td class="num">${nf.format(x.n)}</td>
+        <td class="num">${x.fix ? `<span class="pill danger">${x.fix}</span>` : "0"}</td><td>${shareCell(x.n, checked.length)}</td></tr>`).join("")}</tbody></table>`
+      : `<div class="empty">${t("None in this period.")}</div>`;
+
+    // Lost by insurer (claim reports)
+    const lostRows = C ? [...groupBy(cl, (c) => c.Payer || "—")].map(([name, l]) => ({ name, ...claimSum(l), n: l.length }))
+      .filter((x) => x.lost > 0).sort((a, b) => b.lost - a.lost) : [];
+    if (lostRows.length) hbars($("ovLost"), "ovLost", lostRows.map((x) => ({
+      label: x.name, value: x.lost, text: sar0.format(x.lost), sub: `${pct(x.lost, x.sub)}%`, color: "var(--danger)",
+      tip: { title: x.name, lines: [{ value: sar0.format(x.lost), label: t("Lost") }, { value: sar0.format(x.sub), label: t("Submitted") }, { value: nf.format(x.n), label: t("Claims") }] },
+    })), { color: "var(--danger)" });
+    else $("ovLost").innerHTML = `<div class="empty">${t(C ? "None in this period." : "No claim reports uploaded for this period.")}</div>`;
+
+    // What needs the manager's attention
+    const notes = [];
+    const ev = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, e(v)]));
+    if (hasInc && prevTotal) {
+      const ch = ((total - prevTotal) / prevTotal) * 100;
+      if (Math.abs(ch) >= 10) notes.push(t("Income is <b>{dir} {v}%</b> vs the previous period ({a} vs {b} SAR).",
+        ev({ dir: t(ch > 0 ? "up" : "down"), v: Math.abs(ch).toFixed(0), a: sar0.format(total), b: sar0.format(prevTotal) })));
+    }
+    if (fixN) {
+      const types = new Map();
+      for (const c of checked) for (const ty of new Set(c.issues.filter((i) => i.level === "fix").map((i) => i.type))) types.set(ty, (types.get(ty) ?? 0) + 1);
+      const [ty, m] = [...types].sort((a, b) => b[1] - a[1])[0];
+      notes.push(t("<b>{n} insured visits</b> must be fixed before the claims go out — most common: {type} ({m}). Open the Insurance check tab.",
+        ev({ n: nf.format(fixN), type: t(ty), m: nf.format(m) })));
+    }
+    if (missing.length) {
+      const [doc, l] = [...groupBy(missing, (r) => r.Doctor || "—")].sort((a, b) => b[1].length - a[1].length)[0];
+      notes.push(t("<b>{n} visits</b> have no complete UCAF — most with {doc} ({m}).", ev({ n: nf.format(missing.length), doc, m: nf.format(l.length) })));
+    }
+    for (const d of docList.filter(low)) {
+      const a = d.income / d.incV;
+      notes.push(t("{doc}: <b>{a} SAR per visit</b>, {p}% below the clinic average ({b} SAR).",
+        ev({ doc: d.name, a: sar0.format(a), p: Math.round((1 - a / avg) * 100), b: sar0.format(avg) })));
+    }
+    if (prev.length && list.length) {
+      const ch = share(list, isIns) - share(prev, isIns);
+      if (Math.abs(ch) >= 5) notes.push(t("Insured share is <b>{dir} {v} points</b> vs the previous period ({p}%).",
+        ev({ dir: t(ch > 0 ? "up" : "down"), v: Math.abs(ch).toFixed(0), p: Math.round(share(list, isIns)) })));
+    }
+    if (C) {
+      if (C.acc != null && C.acc < 95) notes.push(t("Claim acceptance is <b>{v}%</b> — {lost} SAR lost in this period.", ev({ v: C.acc.toFixed(1), lost: sar0.format(C.lost) })));
+      const reasons = new Map();
+      for (const c of cl.filter((x) => x.Status === "Rejected")) for (const r of (c.Reasons?.length ? c.Reasons : [])) {
+        const x = reasons.get(r) ?? { n: 0, amt: 0 }; x.n++; x.amt += Number(c.Submitted) || 0; reasons.set(r, x);
+      }
+      const top = [...reasons].sort((a, b) => b[1].amt - a[1].amt)[0];
+      if (top) notes.push(t("Top rejection reason: <b>{r}</b> ({n} claims, {amt} SAR).", ev({ r: t(top[0]), n: nf.format(top[1].n), amt: sar0.format(top[1].amt) })));
+    } else if (cl) notes.push(t("No claim reports uploaded for this period — upload them in the Insurance check tab to see the acceptance rate."));
+    $("ovInsights").innerHTML = (notes.length ? notes : [t("Nothing needs attention in this period.")]).map((n) => `<li>${n}</li>`).join("");
   }
 
   // ---------- Income lines: every cash / credit service with the patient's file number ----------
@@ -1867,7 +2101,7 @@
   };
 
   // Stacked columns (insurance + cash) with axis, gridlines and per-column hover
-  function stackedColumns(el, chart, items) {
+  function stackedColumns(el, chart, items, labels = ["visits", "insurance", "cash"], fmt = nf.format) {
     const W = Math.max(320, el.clientWidth - 32), H = 220, m = { l: 36, r: 6, t: 10, b: 26 };
     const pw = W - m.l - m.r, ph = H - m.t - m.b;
     const { step, top } = niceScale(Math.max(...items.map((d) => d.a + d.b)));
@@ -1880,9 +2114,9 @@
             <text x="${m.l - 6}" y="${y(v) + 4}" text-anchor="end">${nf.format(v)}</text>`;
     }
     tips.set(chart, items.map((d) => ({ title: d.title, lines: [
-      { value: nf.format(d.a + d.b), label: t("visits") },
-      { value: nf.format(d.a), label: t("insurance"), color: S1 },
-      { value: nf.format(d.b), label: t("cash"), color: S2 },
+      { value: fmt(d.a + d.b), label: t(labels[0]) },
+      { value: fmt(d.a), label: t(labels[1]), color: S1 },
+      { value: fmt(d.b), label: t(labels[2]), color: S2 },
     ] })));
     items.forEach((d, i) => {
       const x = m.l + band * i + (band - bw) / 2;
@@ -3100,13 +3334,18 @@
       range = "month";
       document.querySelectorAll("#rangeSeg button").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.range === "month")));
     }
+    // the manager's page is about the month: opening it on a single day shows the month to date
+    if (t === "overview" && range === "day") {
+      range = "month";
+      document.querySelectorAll("#rangeSeg button").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.range === "month")));
+    }
     // the review is a daily job: opening the tab shows the selected day (switch to Week / Month to review before sending)
     if (t === "claims" && range !== "day") {
       range = "day";
       document.querySelectorAll("#rangeSeg button").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.range === "day")));
       $("customRange").classList.add("hidden");
     }
-    const tabColor = { stats: "--t-stats", analytics: "--t-an", doctors: "--t-doc", income: "--t-income", edits: "--t-edit", claims: "--t-claims" }[t];
+    const tabColor = { overview: "--t-ov", stats: "--t-stats", analytics: "--t-an", doctors: "--t-doc", income: "--t-income", edits: "--t-edit", claims: "--t-claims" }[t];
     if (tabColor) {
       $("periodBar").style.setProperty("--accent", `var(${tabColor})`);
       $("periodBar").style.setProperty("--accent-hover", `var(${tabColor})`);
