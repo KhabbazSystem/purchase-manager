@@ -1332,13 +1332,16 @@
   const insurer = (r) => (r.PaymentCode === "C" ? "Cash" : (englishOnly(r.Insurance) || "Unknown insurer"));
   const patientKey = (r) => r.FileNo ?? r.PatientName;
 
+  // the clinic program spells it "DENAL CLINIC": show it as "DENTAL CLINIC"
+  function clinicName(c) { return c == null ? c : String(c).replace(/\bDENAL\b/gi, "DENTAL"); }
+
   const COLUMNS = [
     { key: "VisitTime",   label: "Time",      get: (r) => r.VisitTime },
     { key: "VisitId",     label: "Visit",     get: (r) => r.VisitId },
     { key: "FileNo",      label: "File no",   get: (r) => r.FileNo },
     { key: "PatientName", label: "Patient",   get: (r) => r.PatientName },
     { key: "Doctor",      label: "Doctor",    get: (r) => r.Doctor },
-    { key: "Clinic",      label: "Clinic",    get: (r) => r.Clinic },
+    { key: "Clinic",      label: "Clinic",    get: (r) => clinicName(r.Clinic) },
     { key: "VisitType",   label: "Type",      get: visitType },
     { key: "Payment",     label: "Payment",   get: payment },
     { key: "Insurer",     label: "Insurer",   get: (r) => insurerLabel(insurer(r)) },
@@ -2840,7 +2843,7 @@
           Provider Name: ${PROVIDER_NAME} <span class="ar">${PROVIDER_NAME_AR}</span><br>
           Ins.Co : ${e(r.PaymentCode === "C" ? "" : r.Insurance)}<br>
           Patient File No: ${e(r.FileNo)} &nbsp; TPA Co. : ${e(r.Tpa)}<br>
-          Single( ) Married( ) Plan Type( ) &nbsp; Dept: ${e(r.Clinic)}<br>
+          Single( ) Married( ) Plan Type( ) &nbsp; Dept: ${e(clinicName(r.Clinic))}<br>
           Date Of visit ${e(r.VisitDateDmy)}<br>
           New visit(${tick(r.VisitTypeCode === "V")}) Follow Up(${tick(r.VisitTypeCode === "R")}) Refill( ) Walk In( ) Referral( )
         </div>
