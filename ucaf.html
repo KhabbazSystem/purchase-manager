@@ -123,6 +123,17 @@
   .tab[data-tab="overview"]  { --tc: var(--t-ov); }
   #ovBody.loading { opacity: .5; transition: opacity .2s; }
   #ovDocs td.low { color: var(--danger); font-weight: 600; }
+  .ov-notes { padding: 12px 16px 16px; }
+  .ov-h { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; }
+  .ov-h.good .badge { background: var(--ok); }
+  .ov-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+  .ov-note { border: 1px solid var(--line); border-inline-start: 4px solid var(--danger); border-radius: 8px; padding: 10px 12px; }
+  .ov-note.good { border-inline-start-color: var(--ok); }
+  .ov-t { font-weight: 600; }
+  .ov-d { font-size: 13px; margin-top: 4px; line-height: 1.7; }
+  .ov-a { font-size: 13px; margin-top: 6px; color: var(--muted); line-height: 1.6; }
+  .ov-a b { color: var(--text); }
+  .ov-none { color: var(--muted); font-size: 13px; }
 
   /* Edits */
   #edBody.loading { opacity: .5; transition: opacity .2s; }
@@ -506,8 +517,11 @@
         </div>
         <div class="kpis" id="ovKpis"></div>
         <div class="card">
-          <div class="card-head"><h2>Needs your attention</h2><span class="muted">Generated from the selected period</span></div>
-          <ul class="insights" id="ovInsights"></ul>
+          <div class="card-head"><div><h2>Summary of the period</h2><div class="muted small" id="ovSub"></div></div></div>
+          <div class="two-col ov-notes">
+            <div><h3 class="sub-h ov-h bad">Problems to fix <span class="badge" id="ovBadN">0</span></h3><ul class="ov-list" id="ovBad"></ul></div>
+            <div><h3 class="sub-h ov-h good">What is going well <span class="badge" id="ovGoodN">0</span></h3><ul class="ov-list" id="ovGood"></ul></div>
+          </div>
         </div>
         <div class="card">
           <div class="card-head">
@@ -1341,6 +1355,37 @@
     "Claim acceptance is <b>{v}%</b> — {lost} SAR lost in this period.": "قبول المطالبات <b>{v}%</b> — ضاع {lost} ريال في الفترة دي.",
     "No claim reports uploaded for this period — upload them in the Insurance check tab to see the acceptance rate.": "مفيش تقارير مطالبات مرفوعة للفترة دي — ارفعها من تبويب فحص التأمين عشان تشوف نسبة القبول.",
     "Nothing needs attention in this period.": "مفيش حاجة محتاجة انتباهك في الفترة دي.",
+    "Summary of the period": "ملخص الفترة", "Problems to fix": "مشاكل محتاجة تتحل", "What is going well": "حاجات ماشية كويس",
+    "Compared with {a} → {b} (the same number of days before)": "مقارنة بالفترة من {a} إلى {b} (نفس عدد الأيام اللي قبلها)",
+    "What to do:": "المطلوب:", "No problems found in this period.": "مفيش مشاكل في الفترة دي.", "Nothing stands out this period.": "مفيش حاجة مميزة في الفترة دي.",
+    "Income dropped {v}%": "الدخل قلّ {v}%", "Income up {v}%": "الدخل زاد {v}%",
+    "{a} SAR now vs {b} SAR before. Visits {vdir} {vv}% and income per visit {adir} {av}%.": "الدخل {a} ريال مقابل {b} ريال في الفترة اللي قبلها. عدد الزيارات {vdir} {vv}%، ودخل الزيارة الواحدة {adir} {av}%.",
+    "Biggest drop: {doc} (−{x} SAR).": "أكبر نقص عند {doc} (أقل بـ {x} ريال).", "Biggest increase: {doc} (+{x} SAR).": "أكبر زيادة عند {doc} (أكتر بـ {x} ريال).",
+    "Fewer visits caused most of it — check the doctors' schedules and the busy hours in Analytics.": "السبب الأكبر إن الزيارات قلّت — راجع مواعيد الدكاترة وساعات الزحمة في تبويب التحليلات.",
+    "Lower income per visit caused most of it — check the doctors table below.": "السبب الأكبر إن دخل الزيارة قلّ — راجع جدول الدكاترة تحت.",
+    "Visits up {v}%": "الزيارات زادت {v}%", "{a} visits vs {b} in the period before.": "{a} زيارة مقابل {b} في الفترة اللي قبلها.",
+    "{n} insured visits will be rejected if sent as they are": "{n} زيارة تأمين هتترفض لو اتبعتت بالشكل ده",
+    "That is {p}% of insured visits. Top problems: {list}.": "دي {p}% من زيارات التأمين. أكتر المشاكل: {list}.",
+    "Most with {doc} ({m}).": "أكترها عند {doc} ({m} زيارة).",
+    "Open the Insurance check tab, choose Must fix, and give each doctor his list before the claims go out.": "افتح تبويب فحص التأمين، اختار «لازم يتصلّح»، واطبع لكل دكتور قايمته يصلّحها قبل إرسال المطالبات.",
+    "All {n} insured visits are ready to send": "كل زيارات التأمين ({n}) جاهزة للإرسال",
+    "Fewer claims need fixing: {p}% now vs {q}% before": "الزيارات اللي محتاجة تصليح قلّت: {p}% دلوقتي مقابل {q}% قبل كده",
+    "{n} visits without a complete UCAF": "{n} زيارة من غير UCAF كامل", "With: {list}.": "عند: {list}.",
+    "The doctor writes the form (chief complaint and diagnosis) before the claim is sent — the Alerts tab lists the visits.": "الدكتور لازم يكتب النموذج (الشكوى والتشخيص) قبل إرسال المطالبة — الزيارات موجودة في تبويب التنبيهات.",
+    "Every visit has a complete UCAF": "كل الزيارات نموذج UCAF بتاعها كامل", "{n} visits, all with a chief complaint and a diagnosis.": "{n} زيارة، كلها فيها شكوى وتشخيص.",
+    "{doc}: {a} SAR per visit — {f}% follow-ups, {s} services per visit": "{doc}: {a} ريال للزيارة — {f}% من زياراته متابعات، و{s} خدمة في الزيارة",
+    "1 doctor earns much less per visit than the clinic average ({b} SAR)": "دكتور دخل الزيارة عنده أقل بكتير من متوسط المجمع ({b} ريال)",
+    "{n} doctors earn much less per visit than the clinic average ({b} SAR)": "{n} دكاترة دخل الزيارة عندهم أقل بكتير من متوسط المجمع ({b} ريال)",
+    "Usually many free follow-ups or few services. Check that new consultations are not registered as follow-ups and that every service done is entered.": "السبب غالبًا متابعات مجانية كتير أو خدمات قليلة. اتأكد إن الكشف الجديد مش بيتسجل متابعة، وإن كل خدمة اتعملت متسجلة.",
+    "Highest income: {doc}": "أعلى دخل: {doc}", "{a} SAR ({p}% of the clinic) from {v} visits — {x} SAR per visit.": "{a} ريال ({p}% من دخل المجمع) من {v} زيارة — {x} ريال للزيارة.",
+    "Insured share dropped {v} points": "نسبة التأمين قلّت {v} نقطة", "Insured share up {v} points": "نسبة التأمين زادت {v} نقطة",
+    "{p}% of visits are insured now, vs {q}% before.": "{p}% من الزيارات تأمين دلوقتي، مقابل {q}% قبل كده.",
+    "Top rejection reason: {r} ({n} claims, {amt} SAR).": "أكتر سبب رفض: {r} ({n} مطالبة، {amt} ريال).",
+    "{lost} SAR lost in claims": "ضاع {lost} ريال في المطالبات", "The insurers approved {v}% of what was submitted.": "شركات التأمين وافقت على {v}% من المبلغ المطلوب.",
+    "Open How to avoid deductions in the Insurance check tab and share the rules with the doctors.": "افتح «إزاي تتجنب الخصومات» في تبويب فحص التأمين وعرّف الدكاترة بالقواعد.",
+    "The insurers approved {v}% of the claims": "شركات التأمين وافقت على {v}% من المطالبات",
+    "Claim results are not uploaded yet": "نتايج المطالبات لسه ما اترفعتش",
+    "Upload this period's ClaimReport files in the Insurance check tab to see how much the insurers approved and why they rejected.": "ارفع ملفات ClaimReport للفترة دي من تبويب فحص التأمين، عشان تعرف شركات التأمين وافقت على كام ورفضت ليه.",
   };
   const WEEKDAYS_AR = ["أحد", "إثنين", "ثلاثاء", "أربعاء", "خميس", "جمعة", "سبت"];
   const WEEKDAYS_LONG_AR = ["الأحد", "الإثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
@@ -1809,10 +1854,10 @@
 
     // By doctor: visits from the visits, income from the income report, lost from the claim reports
     const docs = new Map();
-    const docRow = (name) => { if (!docs.has(name)) docs.set(name, { name, visits: 0, ins: 0, missing: 0, fix: 0, income: 0, incV: 0, lost: 0, claims: 0 }); return docs.get(name); };
+    const docRow = (name) => { if (!docs.has(name)) docs.set(name, { name, visits: 0, ins: 0, missing: 0, fix: 0, income: 0, incV: 0, cons: 0, rev: 0, serv: 0, lost: 0, claims: 0 }); return docs.get(name); };
     for (const r of list) { const d = docRow(r.Doctor || "—"); d.visits++; if (isIns(r)) d.ins++; if (isMissing(r)) d.missing++; }
     for (const c of checked) if (hasFix(c)) docRow(c.r.Doctor || "—").fix++;
-    if (hasInc) for (const x of inc) { const d = docRow(x.DocName || x.DocId || "—"); d.income += incOf(x); d.incV += (x.Cons || 0) + (x.Revisits || 0); }
+    if (hasInc) for (const x of inc) { const d = docRow(x.DocName || x.DocId || "—"); d.income += incOf(x); d.incV += (x.Cons || 0) + (x.Revisits || 0); d.cons += x.Cons || 0; d.rev += x.Revisits || 0; d.serv += x.Services || 0; }
     if (C) for (const [name, l] of groupBy(cl, (c) => c.Doctor || "—")) { const d = docRow(name); d.claims = l.length; d.lost = claimSum(l).lost; }
     const docList = [...docs.values()].sort((a, b) => b.income - a.income || b.visits - a.visits);
     const low = (d) => hasInc && d.incV >= 10 && avg && d.income / d.incV < avg * 0.7;
@@ -1844,45 +1889,105 @@
     })), { color: "var(--danger)" });
     else $("ovLost").innerHTML = `<div class="empty">${t(C ? "None in this period." : "No claim reports uploaded for this period.")}</div>`;
 
-    // What needs the manager's attention
-    const notes = [];
+    // Summary of the period: problems (what happened, why, what to do) and what is going well
+    const bad = [], good = [];
     const ev = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, e(v)]));
+    const note = (to, title, detail = "", action = "") => to.push({ title, detail, action });
+    const pp = previousPeriod(p);
+    $("ovSub").textContent = t("Compared with {a} → {b} (the same number of days before)", { a: fmtDay(pp.from), b: fmtDay(pp.to) });
+    const chg = (a, b) => (b ? ((a - b) / b) * 100 : 0);
+    const dirWord = (v) => t(v >= 0 ? "up" : "down");
+
+    // income: overall change, its two causes (visits and income per visit), and the doctor who moved it most
     if (hasInc && prevTotal) {
-      const ch = ((total - prevTotal) / prevTotal) * 100;
-      if (Math.abs(ch) >= 10) notes.push(t("Income is <b>{dir} {v}%</b> vs the previous period ({a} vs {b} SAR).",
-        ev({ dir: t(ch > 0 ? "up" : "down"), v: Math.abs(ch).toFixed(0), a: sar0.format(total), b: sar0.format(prevTotal) })));
+      const ch = chg(total, prevTotal);
+      if (Math.abs(ch) >= 5) {
+        const prevByDoc = groupBy(incPrev, (x) => x.DocName || x.DocId || "—");
+        const moves = docList.filter((d) => d.name !== "—").map((d) => ({ name: d.name, diff: d.income - sumInc(prevByDoc.get(d.name) ?? []) }))
+          .sort((a, b) => (ch < 0 ? a.diff - b.diff : b.diff - a.diff));
+        const vCh = chg(incV, incVisits(incPrev)), aCh = prevAvg ? chg(avg, prevAvg) : 0;
+        let detail = t("{a} SAR now vs {b} SAR before. Visits {vdir} {vv}% and income per visit {adir} {av}%.",
+          ev({ a: sar0.format(total), b: sar0.format(prevTotal), vdir: dirWord(vCh), vv: Math.abs(vCh).toFixed(0), adir: dirWord(aCh), av: Math.abs(aCh).toFixed(0) }));
+        const m = moves[0];
+        if (!dr && m && (ch < 0 ? m.diff < 0 : m.diff > 0))
+          detail += " " + t(ch < 0 ? "Biggest drop: {doc} (−{x} SAR)." : "Biggest increase: {doc} (+{x} SAR).", ev({ doc: m.name, x: sar0.format(Math.abs(m.diff)) }));
+        if (ch < 0) note(bad, t("Income dropped {v}%", { v: Math.abs(ch).toFixed(0) }), detail,
+          t(Math.abs(vCh) >= Math.abs(aCh) ? "Fewer visits caused most of it — check the doctors' schedules and the busy hours in Analytics." : "Lower income per visit caused most of it — check the doctors table below."));
+        else note(good, t("Income up {v}%", { v: ch.toFixed(0) }), detail);
+      }
     }
+    if (prev.length && list.length) {
+      const vc = chg(list.length, prev.length);
+      if (vc >= 5) note(good, t("Visits up {v}%", { v: vc.toFixed(0) }), t("{a} visits vs {b} in the period before.", { a: nf.format(list.length), b: nf.format(prev.length) }));
+    }
+
+    // claims that will be rejected as they are
     if (fixN) {
       const types = new Map();
       for (const c of checked) for (const ty of new Set(c.issues.filter((i) => i.level === "fix").map((i) => i.type))) types.set(ty, (types.get(ty) ?? 0) + 1);
-      const [ty, m] = [...types].sort((a, b) => b[1] - a[1])[0];
-      notes.push(t("<b>{n} insured visits</b> must be fixed before the claims go out — most common: {type} ({m}). Open the Insurance check tab.",
-        ev({ n: nf.format(fixN), type: t(ty), m: nf.format(m) })));
+      const top = [...types].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([ty, n]) => `${e(t(ty))} (${nf.format(n)})`).join(lang === "ar" ? "، " : ", ");
+      const [doc, l] = [...groupBy(checked.filter(hasFix), (c) => c.r.Doctor || "—")].sort((a, b) => b[1].length - a[1].length)[0];
+      note(bad, t("{n} insured visits will be rejected if sent as they are", { n: nf.format(fixN) }),
+        t("That is {p}% of insured visits. Top problems: {list}.", { p: pct(fixN, checked.length), list: top }) +
+          (dr ? "" : " " + t("Most with {doc} ({m}).", ev({ doc, m: nf.format(l.length) }))),
+        t("Open the Insurance check tab, choose Must fix, and give each doctor his list before the claims go out."));
+    } else if (checked.length) note(good, t("All {n} insured visits are ready to send", { n: nf.format(checked.length) }));
+    if (fixN && checkedPrev?.length) {
+      const now = (fixN / checked.length) * 100, before = (checkedPrev.filter(hasFix).length / checkedPrev.length) * 100;
+      if (before - now >= 3) note(good, t("Fewer claims need fixing: {p}% now vs {q}% before", { p: now.toFixed(0), q: before.toFixed(0) }));
     }
+
+    // forms not written
     if (missing.length) {
-      const [doc, l] = [...groupBy(missing, (r) => r.Doctor || "—")].sort((a, b) => b[1].length - a[1].length)[0];
-      notes.push(t("<b>{n} visits</b> have no complete UCAF — most with {doc} ({m}).", ev({ n: nf.format(missing.length), doc, m: nf.format(l.length) })));
+      const who = [...groupBy(missing, (r) => r.Doctor || "—")].sort((a, b) => b[1].length - a[1].length)
+        .map(([d, l]) => `${e(d)} (${nf.format(l.length)})`).join(lang === "ar" ? "، " : ", ");
+      note(bad, t("{n} visits without a complete UCAF", { n: nf.format(missing.length) }), t("With: {list}.", { list: who }),
+        t("The doctor writes the form (chief complaint and diagnosis) before the claim is sent — the Alerts tab lists the visits."));
+    } else if (list.length) note(good, t("Every visit has a complete UCAF"), t("{n} visits, all with a chief complaint and a diagnosis.", { n: nf.format(list.length) }));
+
+    // doctors far below the average income per visit, with the likely cause
+    const lows = docList.filter(low);
+    if (lows.length) {
+      const lines = lows.map((d) => t("{doc}: {a} SAR per visit — {f}% follow-ups, {s} services per visit",
+        ev({ doc: d.name, a: sar0.format(d.income / d.incV), f: pct(d.rev, d.cons + d.rev), s: (d.serv / d.incV).toFixed(1) }))).join("<br>");
+      note(bad, t(lows.length === 1 ? "1 doctor earns much less per visit than the clinic average ({b} SAR)" : "{n} doctors earn much less per visit than the clinic average ({b} SAR)",
+        { n: lows.length, b: sar0.format(avg) }), lines,
+        t("Usually many free follow-ups or few services. Check that new consultations are not registered as follow-ups and that every service done is entered."));
     }
-    for (const d of docList.filter(low)) {
-      const a = d.income / d.incV;
-      notes.push(t("{doc}: <b>{a} SAR per visit</b>, {p}% below the clinic average ({b} SAR).",
-        ev({ doc: d.name, a: sar0.format(a), p: Math.round((1 - a / avg) * 100), b: sar0.format(avg) })));
+    // best doctor
+    const ranked = docList.filter((d) => d.name !== "—" && d.income > 0);
+    if (!dr && ranked.length > 1) {
+      const b = ranked[0];
+      note(good, t("Highest income: {doc}", { doc: b.name }), t("{a} SAR ({p}% of the clinic) from {v} visits — {x} SAR per visit.",
+        ev({ a: sar0.format(b.income), p: pct(b.income, total), v: nf.format(b.incV), x: sar0.format(b.incV ? b.income / b.incV : 0) })));
     }
+
+    // insured share
     if (prev.length && list.length) {
-      const ch = share(list, isIns) - share(prev, isIns);
-      if (Math.abs(ch) >= 5) notes.push(t("Insured share is <b>{dir} {v} points</b> vs the previous period ({p}%).",
-        ev({ dir: t(ch > 0 ? "up" : "down"), v: Math.abs(ch).toFixed(0), p: Math.round(share(list, isIns)) })));
+      const now = share(list, isIns), before = share(prev, isIns), ch = now - before;
+      if (Math.abs(ch) >= 5) note(ch < 0 ? bad : good, t(ch < 0 ? "Insured share dropped {v} points" : "Insured share up {v} points", { v: Math.abs(ch).toFixed(0) }),
+        t("{p}% of visits are insured now, vs {q}% before.", { p: now.toFixed(0), q: before.toFixed(0) }));
     }
+
+    // claim results
     if (C) {
-      if (C.acc != null && C.acc < 95) notes.push(t("Claim acceptance is <b>{v}%</b> — {lost} SAR lost in this period.", ev({ v: C.acc.toFixed(1), lost: sar0.format(C.lost) })));
       const reasons = new Map();
-      for (const c of cl.filter((x) => x.Status === "Rejected")) for (const r of (c.Reasons?.length ? c.Reasons : [])) {
+      for (const c of cl.filter((x) => x.Status === "Rejected")) for (const r of (c.Reasons ?? [])) {
         const x = reasons.get(r) ?? { n: 0, amt: 0 }; x.n++; x.amt += Number(c.Submitted) || 0; reasons.set(r, x);
       }
       const top = [...reasons].sort((a, b) => b[1].amt - a[1].amt)[0];
-      if (top) notes.push(t("Top rejection reason: <b>{r}</b> ({n} claims, {amt} SAR).", ev({ r: t(top[0]), n: nf.format(top[1].n), amt: sar0.format(top[1].amt) })));
-    } else if (cl) notes.push(t("No claim reports uploaded for this period — upload them in the Insurance check tab to see the acceptance rate."));
-    $("ovInsights").innerHTML = (notes.length ? notes : [t("Nothing needs attention in this period.")]).map((n) => `<li>${n}</li>`).join("");
+      const why = top ? " " + t("Top rejection reason: {r} ({n} claims, {amt} SAR).", ev({ r: t(top[0]), n: nf.format(top[1].n), amt: sar0.format(top[1].amt) })) : "";
+      if (C.acc != null && C.acc < 95) note(bad, t("{lost} SAR lost in claims", { lost: sar0.format(C.lost) }),
+        t("The insurers approved {v}% of what was submitted.", { v: C.acc.toFixed(1) }) + why,
+        t("Open How to avoid deductions in the Insurance check tab and share the rules with the doctors."));
+      else if (C.acc != null) note(good, t("The insurers approved {v}% of the claims", { v: C.acc.toFixed(1) }), why.trim());
+    } else if (cl) note(bad, t("Claim results are not uploaded yet"),
+      t("Upload this period's ClaimReport files in the Insurance check tab to see how much the insurers approved and why they rejected."));
+
+    const li = (n, tone) => `<li class="ov-note ${tone}"><div class="ov-t">${e(n.title)}</div>${n.detail ? `<div class="ov-d">${n.detail}</div>` : ""}${n.action ? `<div class="ov-a"><b>${t("What to do:")}</b> ${e(n.action)}</div>` : ""}</li>`;
+    $("ovBadN").textContent = bad.length; $("ovGoodN").textContent = good.length;
+    $("ovBad").innerHTML = bad.length ? bad.map((n) => li(n, "bad")).join("") : `<li class="ov-none">${t("No problems found in this period.")}</li>`;
+    $("ovGood").innerHTML = good.length ? good.map((n) => li(n, "good")).join("") : `<li class="ov-none">${t("Nothing stands out this period.")}</li>`;
   }
 
   // ---------- Income lines: every cash / credit service with the patient's file number ----------
